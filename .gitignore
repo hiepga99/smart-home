@@ -1,0 +1,27 @@
+# --- Bi mat: KHONG BAO GIO dua len git ---
+.env
+.env.*
+!.env.example
+esp32/smart_home/config.h
+wokwi/config.h
+
+# --- Du lieu rieng sinh ra khi chay (ban ghi am, sao luu flash/NVS co mat khau WiFi, cai dat) ---
+server/data/*
+!server/data/music/
+server/data/music/*
+!server/data/music/.gitkeep
+voice_clone/
+docs/ban-rieng/
+*.wav
+*.aac
+*.bin
+
+# --- Ma nguon tai ve / ban bien dich ---
+firmware/DOIT_AI/
+build/
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

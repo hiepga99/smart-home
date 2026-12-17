@@ -1,0 +1,98 @@
+diff --git a/main/CMakeLists.txt b/main/CMakeLists.txt
+index fa3a663..b61381c 100644
+--- a/main/CMakeLists.txt
++++ b/main/CMakeLists.txt
+@@ -226,6 +226,8 @@ elseif(CONFIG_BOARD_TYPE_DOIT_AI_C5_KIT_LCD)
+     set(BOARD_TYPE "doit-ai-c5-kit-lcd")
+ elseif(CONFIG_BOARD_TYPE_DOIT_AI_SPEAKER)
+     set(BOARD_TYPE "doit-ai-speaker")
++elseif(CONFIG_BOARD_TYPE_MZ01_C3_LCD)
++    set(BOARD_TYPE "mz01-c3-lcd")
+ endif()
+ file(GLOB BOARD_SOURCES
+     ${CMAKE_CURRENT_SOURCE_DIR}/boards/${BOARD_TYPE}/*.cc
+@@ -255,6 +257,8 @@ elseif(CONFIG_LANGUAGE_EN_US)
+     set(LANG_DIR "en-US")
+ elseif(CONFIG_LANGUAGE_JA_JP)
+     set(LANG_DIR "ja-JP")
++elseif(CONFIG_LANGUAGE_VI_VN)
++    set(LANG_DIR "vi-VN")
+ endif()
+ 
+ # 定义生成路径
+@@ -271,7 +275,7 @@ if(CONFIG_IDF_TARGET_ESP32)
+                              )
+ endif()
+ 
+-if(CONFIG_USE_AUDIO_CODEC_ENCODE_OPUS OR CONFIG_USE_AUDIO_CODEC_DECODE_OPUS OR CONFIG_BOARD_TYPE_DOIT_AI_02_KIT_LCD OR CONFIG_BOARD_TYPE_DOIT_AI_C5_KIT_LCD)
++if(CONFIG_USE_AUDIO_CODEC_ENCODE_OPUS OR CONFIG_USE_AUDIO_CODEC_DECODE_OPUS OR CONFIG_BOARD_TYPE_DOIT_AI_02_KIT_LCD OR CONFIG_BOARD_TYPE_DOIT_AI_C5_KIT_LCD OR CONFIG_BOARD_TYPE_MZ01_C3_LCD)
+     list(APPEND SOURCES "audio/codecs/vb6824_audio_codec.cc")
+     list(REMOVE_ITEM SOURCES "audio/codecs/box_audio_codec.cc"
+                             "audio/codecs/no_audio_codec.cc"
+diff --git a/main/Kconfig.projbuild b/main/Kconfig.projbuild
+index 6b6bf6e..58119e5 100644
+--- a/main/Kconfig.projbuild
++++ b/main/Kconfig.projbuild
+@@ -21,8 +21,17 @@ choice
+         bool "English"
+     config LANGUAGE_JA_JP
+         bool "Japanese"
++    config LANGUAGE_VI_VN
++        bool "Vietnamese"
+ endchoice
+ 
++config DISABLE_FIRMWARE_UPGRADE
++    bool "Never install firmware offered by the OTA server"
++    default n
++    help
++        Ignore the "firmware" section of the OTA response, so the device never
++        downloads and flashes a new app image by itself.
++
+ choice BOARD_TYPE
+     prompt "Board Type"
+     default BOARD_TYPE_BREAD_COMPACT_WIFI
+@@ -314,6 +323,9 @@ choice BOARD_TYPE
+         bool "Doit-AI-C5-Kit-Lcd"
+     config BOARD_TYPE_DOIT_AI_SPEAKER
+         bool "Doit-AI-SPEAKER"
++    config BOARD_TYPE_MZ01_C3_LCD
++        bool "MZ01-C3-LCD (XiaoZhi speaker, VB6824, battery)"
++        depends on IDF_TARGET_ESP32C3
+ endchoice
+ 
+ choice ESP_S3_LCD_EV_Board_Version_TYPE
+@@ -522,13 +534,13 @@ config SPEAKING_FIRST_MUTE_TIME
+         讲话之前静音时间
+ 
+ config USE_AUDIO_CODEC_ENCODE_OPUS
+-    depends on BOARD_TYPE_DOIT_AI_01_KIT || BOARD_TYPE_DOIT_AI_01_KIT_LCD || BOARD_TYPE_DOIT_AI_02_KIT_LCD || BOARD_TYPE_DOIT_AI_C5_KIT_LCD
++    depends on BOARD_TYPE_DOIT_AI_01_KIT || BOARD_TYPE_DOIT_AI_01_KIT_LCD || BOARD_TYPE_DOIT_AI_02_KIT_LCD || BOARD_TYPE_DOIT_AI_C5_KIT_LCD || BOARD_TYPE_MZ01_C3_LCD
+     select USE_CUSTOM_TASK_STACK_SIZE
+     bool "use audio codec encode opus"
+     default y
+ 
+ config USE_AUDIO_CODEC_DECODE_OPUS
+-    depends on BOARD_TYPE_DOIT_AI_01_KIT || BOARD_TYPE_DOIT_AI_01_KIT_LCD || BOARD_TYPE_DOIT_AI_02_KIT_LCD || BOARD_TYPE_DOIT_AI_C5_KIT_LCD
++    depends on BOARD_TYPE_DOIT_AI_01_KIT || BOARD_TYPE_DOIT_AI_01_KIT_LCD || BOARD_TYPE_DOIT_AI_02_KIT_LCD || BOARD_TYPE_DOIT_AI_C5_KIT_LCD || BOARD_TYPE_MZ01_C3_LCD
+     select USE_CUSTOM_TASK_STACK_SIZE
+     bool "use audio codec decode opus"
+     default n
+diff --git a/main/ota.cc b/main/ota.cc
+index a6e15e6..ec2e085 100644
+--- a/main/ota.cc
++++ b/main/ota.cc
+@@ -242,6 +242,14 @@ bool Ota::CheckVersion() {
+         ESP_LOGW(TAG, "No firmware section found!");
+     }
+ 
++#ifdef CONFIG_DISABLE_FIRMWARE_UPGRADE
++    // Firmware tu bien dich: khong bao gio tu tai va nap ban khac (ke ca khi co "force")
++    if (has_new_version_) {
++        ESP_LOGW(TAG, "Firmware upgrade disabled, ignoring version %s", firmware_version_.c_str());
++        has_new_version_ = false;
++    }
++#endif
++
+     cJSON_Delete(root);
+     return true;
+ }

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Console · Smart Home AIoT</title>
+<style>
+  :root { --bg:#0f1419; --panel:#151c24; --card:#1a222c; --line:#2a3542; --text:#e6edf3; --muted:#8b98a5;
+          --accent:#3fb6ff; --ok:#3fb950; --bad:#f85149; --warn:#d29922; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); font-size:15px; }
+  .layout { display:grid; grid-template-columns:220px 1fr; min-height:100vh; }
+  nav { background:var(--panel); border-right:1px solid var(--line); padding:20px 12px; }
+  nav h1 { font-size:17px; margin:0 8px 20px; }
+  nav h1 small { display:block; color:var(--muted); font-weight:400; font-size:12px; margin-top:4px; }
+  nav button { display:flex; gap:10px; width:100%; text-align:left; background:none; border:0; color:var(--muted);
+               padding:10px 12px; border-radius:8px; font:inherit; cursor:pointer; }
+  nav button.on, nav button:hover { background:var(--card); color:var(--text); }
+  nav a { display:block; color:var(--muted); font-size:13px; margin:20px 12px 0; text-decoration:none; }
+  main { padding:28px 32px; max-width:1000px; }
+  h2 { margin:0 0 6px; font-size:22px; } .sub { color:var(--muted); margin:0 0 22px; }
+  section { display:none; } section.on { display:block; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card .k { color:var(--muted); font-size:13px; } .card .v { font-size:20px; font-weight:600; margin-top:6px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--muted); margin-right:6px; vertical-align:middle; }
+  .dot.ok { background:var(--ok); box-shadow:0 0 8px var(--ok); } .dot.bad { background:var(--bad); }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  th, td { text-align:left; padding:11px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:13px; background:var(--panel); }
+  tr:last-child td { border-bottom:0; }
+  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; border:1px solid var(--line); color:var(--muted); margin:2px 4px 2px 0; }
+  .mono { font-family:ui-monospace,Menlo,monospace; font-size:13px; }
+  label { display:block; color:var(--muted); font-size:13px; margin:16px 0 6px; }
+  input, select, textarea { width:100%; background:var(--bg); border:1px solid var(--line); color:var(--text);
+         border-radius:8px; padding:10px 12px; font:inherit; }
+  textarea { min-height:110px; resize:vertical; }
+  .btn { background:var(--accent); color:#00121f; border:0; border-radius:8px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; }
+  .btn.ghost { background:var(--card); color:var(--text); border:1px solid var(--line); font-weight:400; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .copy { display:flex; gap:8px; } .copy input { font-family:ui-monospace,Menlo,monospace; }
+  ol.steps { padding-left:20px; line-height:1.9; } ol.steps code { background:var(--card); padding:2px 6px; border-radius:4px; }
+  .note { background:#1f2a1f; border:1px solid #2f4a2f; border-radius:10px; padding:12px 14px; color:#b7d8b7; font-size:14px; margin-top:16px; }
+  .warnbox { background:#2a2414; border-color:#4a3f1f; color:#e2cf9b; }
+  .chat { background:var(--card); border:1px solid var(--line); border-radius:12px; height:420px; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:75%; padding:10px 14px; border-radius:14px; white-space:pre-wrap; }
+  .msg.u { align-self:flex-end; background:var(--accent); color:#00121f; border-bottom-right-radius:4px; }
+  .msg.a { align-self:flex-start; background:var(--panel); border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .msg .t { font-size:11px; color:var(--muted); margin-top:4px; }
+  .empty { color:var(--muted); text-align:center; padding:30px; }
+  #login { max-width:360px; margin:120px auto; } #login.hide { display:none; }
+  .saved { color:var(--ok); font-size:13px; opacity:0; transition:.3s; } .saved.show { opacity:1; }
+  @media (max-width:760px) { .layout { grid-template-columns:1fr; } nav { display:flex; overflow-x:auto; padding:8px; }
+    nav h1, nav a { display:none; } nav button { white-space:nowrap; } main { padding:18px; } }
+  /* ---- Ban do 3D */
+  main:has(#home3d.on) { max-width:none; }
+  .h3d-wrap { position:relative; display:grid; grid-template-columns:1fr 300px; gap:12px; }
+  .h3d-canvas { height:calc(100vh - 150px); min-height:460px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#0f1419; }
+  .h3d-canvas canvas { width:100% !important; height:100% !important; display:block; touch-action:none; }
+  .h3d-labels { position:absolute; left:0; top:0; width:calc(100% - 312px); height:100%; pointer-events:none; overflow:hidden; }
+  .h3d-label { position:absolute; left:0; top:0; pointer-events:auto; cursor:pointer; white-space:nowrap; font-size:12px;
+               background:rgba(21,28,36,.88); border:1px solid var(--line); border-radius:8px; padding:4px 8px; line-height:1.35; }
+  .h3d-label b { display:block; font-weight:600; } .h3d-label.sel { border-color:var(--accent); box-shadow:0 0 0 2px rgba(63,182,255,.35); }
+  .h3d-label .ok, .h3d-state.ok { color:var(--ok); } .h3d-label .off, .h3d-state.off { color:var(--muted); }
+  .h3d-label .bad, .h3d-state.bad { color:var(--bad); } .h3d-label .warn, .h3d-state.warn { color:var(--warn); }
+  .h3d-room-label { position:absolute; left:0; top:0; color:rgba(230,237,243,.45); font-size:13px; font-weight:600;
+                    letter-spacing:.04em; text-transform:uppercase; pointer-events:none; white-space:nowrap; }
+  .h3d-panel { align-self:start; } .h3d-title { font-size:18px; font-weight:600; } .h3d-room { color:var(--muted); font-size:13px; margin:2px 0 12px; }
+  .h3d-state { font-size:17px; font-weight:600; margin-bottom:12px; }
+  .h3d-tbl { border:0; background:none; font-size:13px; } .h3d-tbl td { padding:5px 0; border:0; } .h3d-tbl td:first-child { color:var(--muted); padding-right:10px; }
+  .h3d-btns { flex-wrap:wrap; margin-top:12px; } .h3d-msg { color:var(--muted); font-size:13px; margin-top:8px; min-height:18px; }
+  .h3d-hint { grid-column:1; color:var(--muted); font-size:12px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .h3d-tools { margin-left:auto; display:flex; gap:8px; } .h3d-tools .btn { padding:6px 12px; font-size:13px; }
+  @media (max-width:900px) { .h3d-wrap { grid-template-columns:1fr; } .h3d-labels { width:100%; height:auto; bottom:auto; }
+    .h3d-canvas { height:60vh; } .h3d-hint { grid-column:auto; } }
+</style>
+<script type="importmap">{ "imports": { "three": "/static/vendor/three/three.module.min.js",
+                                         "three/addons/": "/static/vendor/three/addons/" } }</script>
+</head>
+<body>
+<div id="login" class="card hide">
+  <h2>Console</h2><p class="sub">Nhập mã truy cập (WEB_TOKEN trong server/.env)</p>
+  <form id="loginForm" class="row"><input id="tok" type="password"><button class="btn">Vào</button></form>
+</div>
+
+<div class="layout" id="app">
+  <nav>
+    <h1>🤖 Smart Home AIoT<small>Console trợ lý giọng nói</small></h1>
+    <button data-tab="overview" class="on">📊 Tổng quan</button>
+    <button data-tab="home3d">🏠 Bản đồ 3D</button>
+    <button data-tab="devices">📟 Thiết bị</button>
+    <button data-tab="usb">📶 Cài đặt robo trợ lý (USB)</button>
+    <button data-tab="connect">🔗 Kết nối robo trợ lý</button>
+    <button data-tab="agent">🧠 Cấu hình trợ lý</button>
+    <button data-tab="history">💬 Lịch sử</button>
+    <button data-tab="chat">🎙️ Chat thử</button>
+    <a href="/">→ Bảng điều khiển đèn/quạt</a>
+  </nav>
+  <main>
+    <section id="overview" class="on">
+      <h2>Tổng quan</h2><p class="sub">Trạng thái server, robo trợ lý và nhà thông minh.</p>
+      <div class="cards">
+        <div class="card"><div class="k">Robo trợ lý đang kết nối</div><div class="v" id="ovDev">–</div></div>
+        <div class="card"><div class="k">MQTT broker</div><div class="v" id="ovMqtt">–</div></div>
+        <div class="card"><div class="k">ESP32 relay</div><div class="v" id="ovRelay">–</div></div>
+        <div class="card"><div class="k">Model LLM</div><div class="v" id="ovModel" style="font-size:16px">–</div></div>
+      </div>
+      <div class="card"><div class="k">Nhà thông minh</div><pre id="ovHome" style="margin:8px 0 0;font:inherit;white-space:pre-wrap">–</pre></div>
+    </section>
+
+    <section id="home3d">
+      <h2>Bản đồ 3D ngôi nhà</h2><p class="sub">Bấm vào thiết bị (hoặc nhãn của nó) để xem có đang hoạt động không. Trạng thái cập nhật mỗi 2 giây.</p>
+      <div id="home3dRoot"></div>
+    </section>
+    <section id="devices">
+      <h2>Thiết bị</h2><p class="sub">Robo trợ lý đã gọi OTA hoặc kết nối WebSocket tới server này.</p>
+      <div id="devList"></div>
+    </section>
+
+    <section id="usb">
+      <h2>Cài đặt robo trợ lý qua USB</h2>
+      <p class="sub">Cắm robo trợ lý vào máy chạy server bằng cáp USB-C, nhập WiFi rồi bấm Ghi. Robo trợ lý sẽ bỏ server XiaoZhi chính thức và chỉ dùng server này. Firmware giữ nguyên.</p>
+      <div class="card" id="usbCard"><span class="dot"></span>Bấm “Đọc robo trợ lý” để kiểm tra robo trợ lý đang cắm.</div>
+      <div class="row" style="margin:12px 0 4px"><button class="btn ghost" id="usbRead">🔍 Đọc robo trợ lý</button></div>
+
+      <form id="usbForm">
+        <label>Tên WiFi (SSID). <b>Robo trợ lý chỉ bắt sóng 2.4GHz</b>: nếu router có tên riêng “...5G” thì chọn tên không có 5G</label>
+        <input name="ssid" list="ssidList" required maxlength="32" autocomplete="off"><datalist id="ssidList"></datalist>
+        <label>Mật khẩu WiFi (để trống nếu WiFi không có mật khẩu, hoặc để giữ mật khẩu đã lưu trong robo trợ lý)</label>
+        <div class="row"><input name="password" id="wifiPw" type="password" maxlength="64" autocomplete="new-password">
+          <button type="button" class="btn ghost" id="pwToggle">👁</button></div>
+        <label>Địa chỉ server (OTA URL). Phải cùng mạng với WiFi ở trên</label>
+        <input name="ota_url" id="usbOta" required class="mono">
+        <label style="display:flex;gap:8px;align-items:center;color:var(--text)">
+          <input type="checkbox" name="drop_official" checked style="width:auto"> Bỏ hẳn server XiaoZhi chính thức (xóa cấu hình MQTT xiaozhi.me đã lưu trong robo trợ lý)</label>
+        <label style="display:flex;gap:8px;align-items:center;color:var(--text)">
+          <input type="checkbox" name="only_this_wifi" checked style="width:auto"> Chỉ dùng WiFi này (quên các WiFi cũ để robo trợ lý không tự nhảy sang mạng khác)</label>
+        <div class="row" style="margin-top:18px"><button class="btn" id="usbGo">⚡ Ghi vào robo trợ lý</button><span id="usbBusy" style="color:var(--muted)"></span></div>
+      </form>
+
+      <div id="usbResult"></div>
+      <div class="note">Mỗi lần ghi, server tự <b>sao lưu</b> cấu hình cũ của robo trợ lý. Muốn quay lại như trước thì bấm khôi phục:</div>
+      <div id="backupList" style="margin-top:8px"></div>
+    </section>
+
+    <section id="connect">
+      <h2>Kết nối robo trợ lý</h2><p class="sub">Không cần nạp lại firmware, chỉ cần đổi OTA URL trên trang cấu hình của robo trợ lý.</p>
+      <label>OTA URL (dán vào robo trợ lý)</label>
+      <div class="copy"><input id="otaUrl" readonly><button class="btn" data-copy="otaUrl">Copy</button></div>
+      <label>WebSocket server trả cho robo trợ lý</label>
+      <div class="copy"><input id="wsUrl" readonly><button class="btn ghost" data-copy="wsUrl">Copy</button></div>
+      <ol class="steps">
+        <li>Cho robo trợ lý vào chế độ cấu hình: nếu không vào được WiFi cũ, robo trợ lý tự phát WiFi <code>Xiaozhi-xxxx</code> (hoặc bấm nút BOOT lúc khởi động).</li>
+        <li>Dùng điện thoại hoặc laptop kết nối WiFi <code>Xiaozhi-xxxx</code>, rồi mở <code>http://192.168.4.1</code>.</li>
+        <li>Chọn WiFi <b>cùng mạng với máy chạy server</b> và nhập mật khẩu.</li>
+        <li>Mở <b>Advanced / 高级选项</b>, dán OTA URL ở trên, lưu và khởi động lại robo trợ lý.</li>
+        <li>Mở tab <b>Thiết bị</b>: robo trợ lý sẽ hiện <span class="dot ok"></span>online. Nói "你好小智" rồi ra lệnh bằng tiếng Việt.</li>
+      </ol>
+      <div class="note">Muốn quay lại server chính thức: bấm xóa OTA URL trên cùng trang cấu hình của robo trợ lý.</div>
+      <div class="note warnbox">Server không bao giờ gửi bản cập nhật firmware và đã chặn tool <span class="mono">self.upgrade</span>, nên firmware của robo trợ lý luôn được giữ nguyên.</div>
+    </section>
+
+    <section id="agent">
+      <h2>Cấu hình trợ lý</h2><p class="sub">Áp dụng ngay cho câu nói tiếp theo, không cần khởi động lại.</p>
+      <form id="agentForm">
+        <label>Tên trợ lý</label><input name="assistant_name">
+        <label>Tính cách có sẵn (chọn là đổi ngay)</label><select id="presetSel"></select>
+        <label>Tính cách / vai trò (system prompt)</label><textarea name="persona"></textarea>
+        <div class="row" style="gap:16px">
+          <div style="flex:1"><label>Giọng đọc (VieNeu: Bắc / Trung / Nam)</label><select name="tts_voice" id="voiceSel"></select></div>
+          <div style="flex:0 0 130px"><label>Tốc độ đọc</label><select name="tts_speed"></select></div>
+          <div style="flex:1"><label>Model LLM (Ollama)</label><select name="ollama_model" id="modelSel"></select></div>
+        </div>
+        <label>Hội thoại liên tục</label>
+        <select name="continuous_chat">
+          <option value="off">Tắt: trả lời xong thì chờ "你好小智" (nên dùng ở phòng đông người)</option>
+          <option value="on">Bật: trả lời xong nghe tiếp (trò chuyện liên tục)</option>
+        </select>
+        <label>Lọc theo độ to (chỉ nghe người đứng gần robo)</label>
+        <select name="near_voice">
+          <option value="0">Tắt: nghe cả người ở xa</option>
+          <option value="0.25">Nhẹ: bỏ tiếng nói rất xa</option>
+          <option value="0.35">Vừa (khuyên dùng): bỏ khoảng một nửa tiếng nói chuyện xung quanh</option>
+          <option value="0.42">Mạnh: chỗ rất ồn, phải nói gần và rõ</option>
+          <option value="0.5">Rất mạnh: phải nói sát và to</option>
+        </select>
+        <label>Model nhận giọng nói</label><select name="whisper_model"><option value="sherpa:zipformer-vi">Zipformer tiếng Việt (khuyên dùng: nhanh, không bịa câu)</option><option value="mlx-community/whisper-large-v3-turbo">Whisper large-v3-turbo (đa ngôn ngữ)</option></select>
+        <div class="row" style="margin-top:20px"><button class="btn">Lưu</button><span class="saved" id="saved">✓ Đã lưu</span></div>
+      </form>
+    </section>
+
+    <section id="history">
+      <h2>Lịch sử hội thoại</h2><p class="sub">100 lượt gần nhất từ robo trợ lý và từ ô chat thử.</p>
+      <div id="turns"></div>
+    </section>
+
+    <section id="chat">
+      <h2>Chat thử</h2><p class="sub">Nói chuyện với trợ lý ngay trên trình duyệt, cùng bộ não và tool như robo trợ lý (lệnh đèn/quạt là thật).</p>
+      <div class="chat" id="chatBox"><div class="empty">Thử: "bật đèn", "nhà đang thế nào", "kể chuyện cười đi"</div></div>
+      <form id="chatForm" class="row" style="margin-top:10px">
+        <button type="button" class="btn ghost" id="micBtn" title="Nói">🎤</button>
+        <input id="chatIn" placeholder="Nhập câu hỏi…" autocomplete="off">
+        <button class="btn">Gửi</button>
+        <button type="button" class="btn ghost" id="resetBtn" title="Xóa trí nhớ hội thoại">↺</button>
+      </form>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+// ?token=... trong URL -> luu lai (tien bookmark tren dien thoai)
+const qTok = new URLSearchParams(location.search).get("token");
+if (qTok) { localStorage.setItem("sh_token", qTok); history.replaceState(null, "", location.pathname + location.hash); }
+let token = localStorage.getItem("sh_token") || "";
+let ov = null;
+
+async function api(path, method = "GET", body) {
+  const r = await fetch(path, { method, headers: { "Content-Type": "application/json", "X-Token": token },
+                                body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { $("#login").classList.remove("hide"); $("#app").style.display = "none"; throw new Error("401"); }
+  return r.json();
+}
+$("#loginForm").onsubmit = e => { e.preventDefault(); token = $("#tok").value.trim(); localStorage.setItem("sh_token", token);
+  $("#login").classList.add("hide"); $("#app").style.display = ""; refresh(true); };
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button, section").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); $("#" + b.dataset.tab).classList.add("on");
+  if (b.dataset.tab === "history") loadTurns();
+  window.openHome3D?.(b.dataset.tab === "home3d");
+  if (b.dataset.tab === "usb") { if (!$("#usbOta").dataset.edited) $("#usbOta").value = ov?.ota_url || ""; loadBackups(); }
+});
+// /console#home3d -> mo thang tab do (bookmark ban do 3D)
+const hashTab = document.querySelector(`nav button[data-tab="${location.hash.slice(1)}"]`);
+if (hashTab) setTimeout(() => hashTab.click(), 0);
+document.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => {
+  navigator.clipboard.writeText($("#" + b.dataset.copy).value); b.textContent = "✓"; setTimeout(() => b.textContent = "Copy", 1200);
+});
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ago = t => { if (!t) return "–"; const s = Math.round(Date.now() / 1000 - t);
+  return s < 60 ? `${s}s trước` : s < 3600 ? `${Math.round(s / 60)} phút trước` : new Date(t * 1000).toLocaleString("vi-VN"); };
+
+async function refresh(first) {
+  ov = await api("/api/console/overview");
+  const online = ov.devices.filter(d => d.online);
+  $("#ovDev").innerHTML = `<span class="dot ${online.length ? "ok" : ""}"></span>${online.length} / ${ov.devices.length}`;
+  $("#ovMqtt").innerHTML = `<span class="dot ${ov.home.broker ? "ok" : "bad"}"></span>${ov.home.broker ? "Đã kết nối" : "Mất kết nối"}`;
+  $("#ovRelay").innerHTML = `<span class="dot ${ov.home.online ? "ok" : "bad"}"></span>${ov.home.online ? "Online" : "Offline"}`;
+  $("#ovModel").textContent = ov.settings.ollama_model;
+  $("#ovHome").textContent = ov.home.summary;
+  $("#otaUrl").value = ov.ota_url; $("#wsUrl").value = ov.ws_url;
+
+  $("#devList").innerHTML = ov.devices.length ? `<table><tr><th>Thiết bị</th><th>Trạng thái</th><th>Firmware / board</th><th>Tool MCP của robo</th></tr>` +
+    ov.devices.map(d => `<tr>
+      <td class="mono">${esc(d.device_id)}<br><span style="color:var(--muted)">${esc(d.ip)}</span></td>
+      <td><span class="dot ${d.online ? "ok" : ""}"></span>${d.online ? "Online" : "Offline"}<br>
+          <span style="color:var(--muted);font-size:13px">${ago(d.last_seen)} · ${d.turns} lượt</span></td>
+      <td>${esc(d.firmware) || "–"}<br><span style="color:var(--muted);font-size:13px">${esc(d.board)}${d.audio ? " · " + esc(d.audio.format) + " " + esc(d.audio.sample_rate) + "Hz" : ""}</span></td>
+      <td>${d.tools.map(t => `<span class="tag" title="${esc(t.description)}">${esc(t.name)}</span>`).join("") || "–"}</td>
+    </tr>`).join("") + `</table>`
+    : `<div class="card empty">Chưa có robo trợ lý nào kết nối.<br>Mở tab <b>Kết nối robo trợ lý</b> để lấy OTA URL.</div>`;
+
+  if (first) {
+    const f = $("#agentForm");
+    const labels = ov.voice_labels || {};
+    $("#voiceSel").innerHTML = ov.voices.map(v => `<option value="${esc(v)}">${esc(labels[v] || v)}</option>`).join("");
+    const sp = f.elements.tts_speed, cur = ov.settings.tts_speed || "1.0";
+    const speeds = ["0.6", "0.7", "0.8", "0.85", "0.9", "1.0", "1.1", "1.15", "1.2", "1.3", "1.4", "1.5", "1.6"];
+    if (!speeds.includes(cur)) speeds.push(cur);
+    sp.innerHTML = speeds.sort((a, b) => a - b).map(x => `<option value="${x}">${x === "1.0" ? "1.0 (thường)" : x + "×"}</option>`).join("");
+    const models = ov.models.includes(ov.settings.ollama_model) ? ov.models : [ov.settings.ollama_model, ...ov.models];
+    $("#modelSel").innerHTML = models.map(m => `<option>${esc(m)}</option>`).join("");
+    for (const [k, v] of Object.entries(ov.settings)) if (f.elements[k]) f.elements[k].value = v;
+    loadedSettings = Object.fromEntries(new FormData(f));
+    $("#presetSel").innerHTML = `<option value="">— Tự viết —</option>` +
+      (ov.personas || []).map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join("");
+    $("#presetSel").value = ov.settings.persona_preset || "";
+  }
+}
+$("#presetSel").onchange = async e => {
+  const id = e.target.value; if (!id) return;
+  const s = await api("/api/console/settings", "PUT", { persona_preset: id });
+  const f = $("#agentForm"); f.elements.persona.value = s.persona;
+  loadedSettings = Object.fromEntries(new FormData(f));
+  await api("/api/console/chat/reset", "POST").catch(() => {});
+  $("#saved").classList.add("show"); setTimeout(() => $("#saved").classList.remove("show"), 1500);
+};
+
+var loadedSettings = {};
+$("#agentForm").onsubmit = async e => {
+  e.preventDefault();
+  // Chi gui o da sua: trang mo lau (gia tri cu) khong ghi de cau hinh vua doi o noi khac
+  const now = Object.fromEntries(new FormData(e.target));
+  const changed = Object.fromEntries(Object.entries(now).filter(([k, v]) => loadedSettings[k] !== v));
+  if (Object.keys(changed).length) await api("/api/console/settings", "PUT", changed);
+  loadedSettings = now;
+  $("#saved").classList.add("show"); setTimeout(() => $("#saved").classList.remove("show"), 1500);
+};
+
+async function loadTurns() {
+  const turns = await api("/api/console/turns");
+  $("#turns").innerHTML = turns.length ? `<table><tr><th>Lúc</th><th>Thiết bị</th><th>Người dùng</th><th>Trợ lý</th><th>Thời gian</th></tr>` +
+    turns.map(t => `<tr><td style="white-space:nowrap">${new Date(t.time * 1000).toLocaleTimeString("vi-VN")}</td>
+      <td class="mono">${esc(t.device_id)}</td><td>${esc(t.user)}</td><td>${esc(t.reply)}</td>
+      <td style="white-space:nowrap">${t.total_s}s${t.asr_s ? `<br><span style="color:var(--muted);font-size:12px">ASR ${t.asr_s}s</span>` : ""}</td></tr>`).join("") + `</table>`
+    : `<div class="card empty">Chưa có hội thoại nào.</div>`;
+}
+
+function addMsg(cls, text, meta) {
+  const box = $("#chatBox"); box.querySelector(".empty")?.remove();
+  const m = document.createElement("div"); m.className = "msg " + cls;
+  m.innerHTML = esc(text) + (meta ? `<div class="t">${esc(meta)}</div>` : ""); box.appendChild(m); box.scrollTop = box.scrollHeight; return m;
+}
+async function sendChat(text) {
+  addMsg("u", text); const wait = addMsg("a", "…");
+  try {
+    const r = await api("/api/console/chat", "POST", { text });
+    wait.remove(); addMsg("a", r.reply, `${r.seconds}s`);
+    if (r.audio) new Audio("data:audio/wav;base64," + r.audio).play();
+  } catch (e) { wait.textContent = "Lỗi: " + e.message; }
+}
+$("#chatForm").onsubmit = e => { e.preventDefault(); const t = $("#chatIn").value.trim(); if (t) { $("#chatIn").value = ""; sendChat(t); } };
+$("#resetBtn").onclick = async () => { await api("/api/console/chat/reset", "POST"); $("#chatBox").innerHTML = `<div class="empty">Đã xóa trí nhớ hội thoại.</div>`; };
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) $("#micBtn").style.display = "none";
+else {
+  const rec = new SR(); rec.lang = "vi-VN";
+  rec.onresult = e => sendChat(e.results[0][0].transcript);
+  rec.onend = () => $("#micBtn").textContent = "🎤";
+  $("#micBtn").onclick = () => { $("#micBtn").textContent = "⏺"; rec.start(); };
+}
+
+// ---------- Cai dat robo trợ lý qua USB
+async function usbApi(path, method = "GET", body) {
+  const r = await fetch(path, { method, headers: { "Content-Type": "application/json", "X-Token": token },
+                                body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.detail || r.status);
+  return j;
+}
+$("#usbOta").oninput = () => $("#usbOta").dataset.edited = "1";   // tu dien IP moi cua Mac tru khi da sua tay
+$("#pwToggle").onclick = () => { const i = $("#wifiPw"); i.type = i.type === "password" ? "text" : "password"; };
+$("#usbRead").onclick = async () => {
+  const c = $("#usbCard"); c.innerHTML = "⏳ Đang đọc robo trợ lý qua USB…";
+  try {
+    const d = await usbApi("/api/console/usb");
+    c.innerHTML = `<div class="cards" style="margin:0">
+      <div><div class="k">Cổng / chip</div><div class="mono">${esc(d.port)}<br>${esc(d.chip)} · ${esc(d.mac)}</div></div>
+      <div><div class="k">Firmware</div><div>${esc(d.firmware)}</div></div>
+      <div><div class="k">WiFi đã lưu</div><div>${d.wifi.map(esc).join("<br>") || "–"}</div></div>
+      <div><div class="k">Server hiện tại</div><div class="mono" style="font-size:12px">${esc(d.ota_url || "(mặc định XiaoZhi)")}<br>${esc(d.websocket_url)}</div>
+        ${d.uses_official_mqtt ? `<span class="tag" style="color:var(--warn)">đang lưu MQTT xiaozhi.me</span>` : `<span class="tag" style="color:var(--ok)">không dùng server chính thức</span>`}</div></div>`;
+    $("#ssidList").innerHTML = d.wifi.map(w => `<option value="${esc(w)}">`).join("");
+  } catch (e) { c.innerHTML = `<span class="dot bad"></span>${esc(e.message)}`; }
+};
+$("#usbForm").onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const body = { ssid: f.get("ssid"), password: f.get("password"), ota_url: f.get("ota_url"), drop_official: !!f.get("drop_official"), only_this_wifi: !!f.get("only_this_wifi") };
+  $("#usbGo").disabled = true; $("#usbBusy").textContent = "⏳ Đang sao lưu, ghi và khởi động lại robo trợ lý (khoảng 40 giây)…";
+  try {
+    const r = await usbApi("/api/console/usb/provision", "POST", body);
+    const st = r.status;
+    const ok = (b, t1, t0) => `<div><span class="dot ${b ? "ok" : "bad"}"></span>${b ? t1 : t0}</div>`;
+    $("#usbResult").innerHTML = `<div class="card" style="margin-top:16px">
+      <b>✓ Đã ghi vào robo trợ lý</b> <span style="color:var(--muted)">(sao lưu: ${esc(r.backup)})</span>
+      <div style="margin:10px 0">${ok(st.wifi_connected, "Robo trợ lý đã vào WiFi", st.wifi_scanning ? "Robo trợ lý chưa thấy WiFi này: kiểm tra tên/mật khẩu và băng tần 2.4GHz" : "Chưa thấy robo trợ lý vào WiFi trong log")}
+        ${ok(st.ota_checked, "Robo trợ lý đã gọi server OTA", "Chưa thấy robo trợ lý gọi OTA")}</div>
+      <details><summary style="cursor:pointer;color:var(--muted)">Log khởi động của robo trợ lý</summary>
+      <pre class="mono" style="white-space:pre-wrap;max-height:320px;overflow:auto">${esc(r.log.join("\n"))}</pre></details></div>`;
+    loadBackups(); refresh(false);
+  } catch (e) { $("#usbResult").innerHTML = `<div class="card" style="margin-top:16px"><span class="dot bad"></span>${esc(e.message)}</div>`; }
+  $("#usbGo").disabled = false; $("#usbBusy").textContent = "";
+};
+async function loadBackups() {
+  const list = await usbApi("/api/console/usb/backups");
+  $("#backupList").innerHTML = list.length ? list.map(n => `<div class="row" style="margin:4px 0"><span class="mono" style="flex:1">${esc(n)}</span>
+    <button class="btn ghost" data-restore="${esc(n)}">↩ Khôi phục</button></div>`).join("") : `<span style="color:var(--muted)">Chưa có bản sao lưu.</span>`;
+  document.querySelectorAll("[data-restore]").forEach(b => b.onclick = async () => {
+    if (!confirm("Khôi phục cấu hình cũ " + b.dataset.restore + " vào robo trợ lý?")) return;
+    b.textContent = "⏳…";
+    try { await usbApi("/api/console/usb/restore", "POST", { name: b.dataset.restore }); b.textContent = "✓ Đã khôi phục"; }
+    catch (e) { b.textContent = "Lỗi: " + e.message; }
+  });
+}
+
+refresh(true);
+setInterval(() => { refresh(false).catch(() => {}); if ($("#history").classList.contains("on")) loadTurns(); }, 3000);
+</script>
+<script type="module">
+// Ban do 3D: chi tai three.js khi mo tab lan dau
+let home = null;
+window.openHome3D = async on => {
+  if (!on) { home?.hide(); return; }
+  if (!home) {
+    const { initHome3D } = await import("/static/home3d.js");
+    home = initHome3D(document.getElementById("home3dRoot"), api);
+  }
+  home.show();
+};
+if (document.getElementById("home3d").classList.contains("on")) openHome3D(true);
+</script>
+</body>
+</html>

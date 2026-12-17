@@ -1,0 +1,31 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+paho-mqtt>=2.0
+python-telegram-bot>=21.0
+python-dotenv>=1.0
+SpeechRecognition>=3.10
+certifi
+pytest
+# --- XiaoZhi voice server ---
+websockets>=12
+opuslib
+numpy
+webrtcvad-wheels
+mlx-whisper; sys_platform == "darwin" and platform_machine == "arm64"
+huggingface_hub
+scipy
+soxr
+soundfile
+edge-tts
+ollama>=0.4
+httpx
+# --- Nhac, tinh toan ---
+yt-dlp
+mpmath
+# --- Cai dat loa qua USB (ghi WiFi + server vao NVS) ---
+esptool>=4.8
+pyserial
+esp-idf-nvs-partition-gen
+# --- Giong doc tu nhien chay local ---
+vieneu>=3.8
+sherpa-onnx

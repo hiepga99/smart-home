@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "author": "Smart Home AIoT",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rL",
+      "top": -20,
+      "left": 180,
+      "rotate": 0,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "lamp",
+      "top": -70,
+      "left": 260,
+      "attrs": {
+        "color": "yellow",
+        "label": "DEN"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rF",
+      "top": 40,
+      "left": 180,
+      "rotate": 0,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "fan",
+      "top": -10,
+      "left": 320,
+      "attrs": {
+        "color": "blue",
+        "label": "QUAT"
+      }
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd",
+      "top": 190,
+      "left": 230,
+      "attrs": {
+        "pins": "i2c"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "esp:25",
+      "rL:1",
+      "orange",
+      []
+    ],
+    [
+      "esp:26",
+      "rF:1",
+      "purple",
+      []
+    ],
+    [
+      "rL:2",
+      "lamp:A",
+      "yellow",
+      []
+    ],
+    [
+      "lamp:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "rF:2",
+      "fan:A",
+      "blue",
+      []
+    ],
+    [
+      "fan:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "lcd:SDA",
+      "esp:16",
+      "green",
+      []
+    ],
+    [
+      "lcd:SCL",
+      "esp:17",
+      "green",
+      []
+    ],
+    [
+      "lcd:VCC",
+      "esp:5V",
+      "red",
+      []
+    ],
+    [
+      "lcd:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

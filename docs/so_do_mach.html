@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sơ đồ mạch Smart Home</title>
+<meta name="claude:search" content="Sơ đồ nguyên lý mạch điều khiển nhà thông minh dùng ESP32: hai LED đèn và quạt qua điện trở, màn hình LCD 1602 I2C, cùng sơ đồ hệ thống robot trợ lý, server và MQTT. Có bảng nối dây, danh sách linh kiện và bảng chân của robot. Giống một bản vẽ kỹ thuật trên nền nhôm với điểm nhấn màu cam.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f6f6f7,#1d1f22);--ink:light-dark(#111214,#e8e9eb);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--yel:#f5b400;--blu:#2f7df6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{font-family:"Geist Mono",ui-monospace,monospace;font-size:.92em;overflow-wrap:anywhere}
+main{max-width:1240px;margin:0 auto;padding:28px 18px 56px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.01em}
+h2{font-size:22px;line-height:1.2;margin:44px 0 12px}
+p{max-width:70ch;margin:0 0 12px}
+.lead{color:var(--mute);font-size:17px}
+figure{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+figure svg{display:block;width:100%;height:auto}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px;max-width:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:14px}
+tr:last-child td{border-bottom:0}
+.k{font-family:"Geist Mono",monospace;font-weight:500}
+.note{border-left:3px solid var(--acc);padding:8px 14px;background:var(--card);border-radius:0 8px 8px 0;margin:12px 0;max-width:none}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<h1>Mạch ESP32: 2 LED + LCD, điều khiển qua MQTT</h1>
+<p class="lead">Vẽ lại theo đúng code <code>esp32/smart_home/smart_home.ino</code> và <code>config.h</code>: LED đèn ở GPIO25, LED quạt ở GPIO26 (mức cao = sáng), LCD 1602 I2C địa chỉ 0x27 ở GPIO16/17. Không còn relay, cửa, PIR hay còi.</p>
+
+<figure>
+<svg viewBox="0 0 1000 560" role="img" aria-label="Sơ đồ nguyên lý: GPIO25 qua điện trở 220 ôm tới LED vàng đèn, GPIO26 qua điện trở tới LED xanh quạt, cả hai về GND; LCD I2C nối SDA GPIO16, SCL GPIO17, VCC 5V, GND." font-family="Geist, sans-serif" font-size="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- ESP32 board -->
+  <rect x="250" y="70" width="230" height="420" rx="10" stroke-width="2.5"/>
+  <rect x="300" y="40" width="130" height="30" rx="4"/>
+  <text x="365" y="60" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">Anten Wi-Fi</text>
+  <rect x="330" y="490" width="70" height="26" rx="4"/>
+  <text x="365" y="507" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">USB</text>
+  <text x="365" y="250" text-anchor="middle" fill="currentColor" stroke="none" font-size="20" font-weight="700">ESP32</text>
+  <text x="365" y="272" text-anchor="middle" fill="currentColor" stroke="none" font-size="13">DevKitC (CP2102)</text>
+  <text x="365" y="292" text-anchor="middle" fill="currentColor" stroke="none" font-size="12" opacity=".7">Wi-Fi 2.4 GHz</text>
+  <text x="200" y="507" text-anchor="end" fill="currentColor" stroke="none" font-size="12">nguồn 5V từ cáp USB</text>
+  <line x1="205" y1="503" x2="328" y2="503" stroke-dasharray="4 4"/>
+
+  <!-- pin labels right side -->
+  <g fill="currentColor" stroke="none" font-family="Geist Mono, monospace" font-size="13" text-anchor="end">
+    <text x="470" y="134">GPIO25</text>
+    <text x="470" y="234">GPIO26</text>
+    <text x="470" y="334">GPIO16 · SDA</text>
+    <text x="470" y="364">GPIO17 · SCL</text>
+    <text x="470" y="404">5V (VIN)</text>
+    <text x="470" y="454">GND</text>
+  </g>
+  <g fill="currentColor" stroke="none">
+    <circle cx="480" cy="130" r="4"/><circle cx="480" cy="230" r="4"/><circle cx="480" cy="330" r="4"/>
+    <circle cx="480" cy="360" r="4"/><circle cx="480" cy="400" r="4"/><circle cx="480" cy="450" r="4"/>
+  </g>
+
+  <!-- LED den: GPIO25 -> R1 -> LED1 -> GND -->
+  <line x1="480" y1="130" x2="560" y2="130" stroke="var(--acc)"/>
+  <path d="M560 130 l6 -10 l10 20 l10 -20 l10 20 l10 -20 l10 20 l6 -10" stroke="var(--acc)"/>
+  <text x="593" y="108" text-anchor="middle" fill="currentColor" stroke="none">R1 220Ω</text>
+  <line x1="622" y1="130" x2="690" y2="130" stroke="var(--acc)"/>
+  <polygon points="690,114 690,146 718,130" fill="var(--yel)" stroke="currentColor"/>
+  <line x1="720" y1="114" x2="720" y2="146"/>
+  <path d="M700 106 l10 -12 M708 110 l10 -12" stroke-width="1.6"/>
+  <text x="705" y="172" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">LED1 vàng · ĐÈN</text>
+  <line x1="720" y1="130" x2="900" y2="130"/>
+
+  <!-- LED quat: GPIO26 -> R2 -> LED2 -> GND -->
+  <line x1="480" y1="230" x2="560" y2="230" stroke="var(--acc)"/>
+  <path d="M560 230 l6 -10 l10 20 l10 -20 l10 20 l10 -20 l10 20 l6 -10" stroke="var(--acc)"/>
+  <text x="593" y="208" text-anchor="middle" fill="currentColor" stroke="none">R2 100–220Ω</text>
+  <line x1="622" y1="230" x2="690" y2="230" stroke="var(--acc)"/>
+  <polygon points="690,214 690,246 718,230" fill="var(--blu)" stroke="currentColor"/>
+  <line x1="720" y1="214" x2="720" y2="246"/>
+  <path d="M700 206 l10 -12 M708 210 l10 -12" stroke-width="1.6"/>
+  <text x="705" y="272" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">LED2 xanh · QUẠT</text>
+  <line x1="720" y1="230" x2="900" y2="230"/>
+  <text x="800" y="122" text-anchor="middle" fill="currentColor" stroke="none" font-size="12" opacity=".7">katốt (chân ngắn)</text>
+
+  <!-- GND rail -->
+  <line x1="900" y1="130" x2="900" y2="530"/>
+  <line x1="480" y1="450" x2="520" y2="450"/>
+  <line x1="520" y1="450" x2="520" y2="530"/>
+  <line x1="520" y1="530" x2="900" y2="530"/>
+  <g fill="currentColor" stroke="none"><circle cx="900" cy="230" r="4.5"/></g>
+  <text x="910" y="380" fill="currentColor" stroke="none" font-weight="700">GND chung</text>
+  <path d="M885 548 h30 M891 554 h18 M897 560 h6" stroke-width="2"/>
+  <line x1="900" y1="530" x2="900" y2="548"/>
+
+  <!-- LCD -->
+  <rect x="620" y="300" width="230" height="170" rx="8" stroke-width="2.5"/>
+  <rect x="645" y="318" width="180" height="56" rx="4" stroke-width="1.5"/>
+  <text x="655" y="342" fill="currentColor" stroke="none" font-family="Geist Mono, monospace" font-size="13">SmartHome NET:OK</text>
+  <text x="655" y="364" fill="currentColor" stroke="none" font-family="Geist Mono, monospace" font-size="13">Den:ON  Quat:OFF</text>
+  <text x="735" y="400" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">LCD 1602 + I2C (PCF8574)</text>
+  <text x="735" y="420" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">địa chỉ 0x27</text>
+  <g fill="currentColor" stroke="none" font-family="Geist Mono, monospace" font-size="12">
+    <text x="628" y="445">SDA SCL VCC GND</text>
+  </g>
+  <!-- LCD wires: enter from left side then up into pin row -->
+  <path d="M480 330 H560 V480 H637 V452" stroke="var(--blu)"/>
+  <path d="M480 360 H545 V495 H666 V452" stroke="var(--blu)"/>
+  <path d="M480 400 H530 V510 H695 V452" stroke="#d0342c"/>
+  <path d="M724 452 V530"/>
+  <g fill="currentColor" stroke="none"><circle cx="724" cy="530" r="4.5"/></g>
+  <text x="570" y="476" fill="currentColor" stroke="none" font-size="11" opacity=".75">SDA</text>
+  <text x="555" y="491" fill="currentColor" stroke="none" font-size="11" opacity=".75">SCL</text>
+  <text x="560" y="506" fill="currentColor" stroke="none" font-size="11" opacity=".75">+5V</text>
+</svg>
+<figcaption>Sơ đồ nguyên lý. Dây cam là tín hiệu điều khiển LED (GPIO lên mức CAO là sáng, đúng <code>RELAY_ACTIVE_LOW 0</code>); dây xanh là bus I2C; dây đỏ là nguồn 5V cho LCD. Mọi GND nối chung.</figcaption>
+</figure>
+
+<h2>Bảng nối dây</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Chân ESP32</th><th>Nối tới</th><th>Ghi chú</th></tr></thead>
+<tbody id="wires"></tbody>
+</table>
+</div>
+
+<div class="note"><b>Lưu ý khi lắp thật.</b> LED xanh dương sụt áp khoảng 3,0V nên với 3,3V và 220Ω chỉ còn khoảng 1–2 mA, sáng rất mờ. Dùng <b>100Ω</b> (hoặc 68Ω) cho LED xanh, LED vàng giữ 220Ω (khoảng 6 mA). Mạch I2C của LCD được cấp 5V nên điện trở kéo lên trên module kéo SDA/SCL lên 5V; đa số module chạy ổn với ESP32, nhưng an toàn nhất là thêm mạch chuyển mức 3,3V↔5V hoặc tháo 2 điện trở kéo lên trên module. Nếu LCD không hiện chữ, vặn biến trở tương phản phía sau và thử địa chỉ 0x3F.</div>
+
+<h2>Linh kiện</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Linh kiện</th><th>Số lượng</th><th>Vai trò</th></tr></thead>
+<tbody id="bom"></tbody>
+</table>
+</div>
+
+<h2>Cả hệ thống nói chuyện với nhau thế nào</h2>
+<figure>
+<svg viewBox="0 0 1000 300" role="img" aria-label="Robot gửi giọng nói qua WebSocket tới server trên Mac; server gửi lệnh qua MQTT broker tới ESP32, ESP32 bật LED và trả trạng thái." font-family="Geist, sans-serif" font-size="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+  <g fill="currentColor" stroke="none" text-anchor="middle">
+  </g>
+  <rect x="20" y="90" width="190" height="110" rx="10"/>
+  <text x="115" y="122" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">Robot "Quyên"</text>
+  <text x="115" y="144" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">ESP32-S3, mic + loa</text>
+  <text x="115" y="162" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">wake word "Quyên ơi"</text>
+  <text x="115" y="180" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">motor, mắt, màn hình</text>
+
+  <rect x="330" y="70" width="250" height="150" rx="10" stroke="var(--acc)" stroke-width="2.5"/>
+  <text x="455" y="100" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">Server trên Mac :8000</text>
+  <text x="455" y="124" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">nghe: Zipformer tiếng Việt</text>
+  <text x="455" y="143" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">nghĩ: Gemini flash-lite</text>
+  <text x="455" y="162" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">nói: VieNeu-TTS / ElevenLabs</text>
+  <text x="455" y="181" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">lệnh nhanh, nhảy múa, web</text>
+  <text x="455" y="205" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" opacity=".7">Wi-Fi trong nhà</text>
+
+  <rect x="690" y="20" width="170" height="70" rx="10"/>
+  <text x="775" y="50" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">MQTT broker</text>
+  <text x="775" y="70" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">broker.emqx.io:8883 TLS</text>
+
+  <rect x="690" y="190" width="170" height="90" rx="10"/>
+  <text x="775" y="220" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">ESP32 (mạch trên)</text>
+  <text x="775" y="240" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">LED đèn · LED quạt</text>
+  <text x="775" y="258" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">LCD trạng thái</text>
+
+  <path d="M210 130 H330" marker-end="url(#ar)"/>
+  <path d="M330 170 H210" marker-end="url(#ar)"/>
+  <text x="270" y="122" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">giọng nói (Opus)</text>
+  <text x="270" y="188" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">câu trả lời + lệnh</text>
+  <text x="270" y="205" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" opacity=".7">WebSocket /xiaozhi/v1</text>
+
+  <path d="M580 100 C630 70 650 55 690 55" marker-end="url(#ar)"/>
+  <text x="625" y="58" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">publish …/cmd</text>
+  <path d="M775 90 V190" marker-end="url(#ar)"/>
+  <text x="785" y="145" fill="currentColor" stroke="none" font-size="12">{"device":"light","state":"on"}</text>
+  <path d="M690 240 C640 240 610 215 580 200" marker-end="url(#ar)"/>
+  <text x="620" y="262" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">…/state, …/online (qua broker)</text>
+</svg>
+<figcaption>Topic MQTT dùng tiền tố <code>aiot/&lt;HOME_ID&gt;/</code>. ESP32 nhận <code>cmd</code>, đổi LED, cập nhật LCD rồi gửi lại <code>state</code>; <code>online</code> là bản tin "còn sống".</figcaption>
+</figure>
+
+<h2>Chân phần cứng của robot (tham khảo)</h2>
+<p class="lead">Đọc từ phân vùng cấu hình <code>hwcfg</code> trong bản sao lưu flash của robot (preset vuitv-robot-v2). Đây là cấu hình khai báo, chưa đo kiểm bằng tay.</p>
+<div class="grid">
+<div class="scroll"><table class="stack"><thead><tr><th>Bộ phận</th><th>Chân</th></tr></thead><tbody id="robo1"></tbody></table></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Bộ phận</th><th>Chân</th></tr></thead><tbody id="robo2"></tbody></table></div>
+</div>
+</main>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rows=(id,data)=>{document.getElementById(id).innerHTML=data.map(r=>'<tr>'+r.map((c,i)=>`<td${i==0?' class="k"':''}>${esc(c)}</td>`).join('')+'</tr>').join('')};
+rows('wires',[
+ ['GPIO25','R1 220Ω → chân dài (anốt) LED vàng; chân ngắn → GND','LED_PIN đèn, mức CAO = sáng'],
+ ['GPIO26','R2 100Ω → chân dài LED xanh; chân ngắn → GND','FAN_PIN quạt, mức CAO = sáng'],
+ ['GPIO16','SDA của module I2C LCD','Wire.setPins(16, 17)'],
+ ['GPIO17','SCL của module I2C LCD',''],
+ ['5V (VIN)','VCC của module I2C LCD','LCD cần 5V để đủ sáng'],
+ ['GND','GND LCD + katốt 2 LED','GND chung'],
+]);
+rows('bom',[
+ ['ESP32 DevKitC (CP2102)','1','Wi-Fi + MQTT, điều khiển LED, LCD'],
+ ['LED 5mm vàng','1','Đại diện đèn'],
+ ['LED 5mm xanh dương','1','Đại diện quạt'],
+ ['Điện trở 220Ω','1','Hạn dòng LED vàng'],
+ ['Điện trở 100Ω','1','Hạn dòng LED xanh'],
+ ['LCD 1602 + module I2C PCF8574','1','Hiện mạng và trạng thái đèn, quạt'],
+ ['Breadboard + dây cắm','1 bộ',''],
+ ['Cáp micro-USB (có dây dữ liệu)','1','Cấp nguồn và nạp code'],
+]);
+rows('robo1',[
+ ['Mic I2S (WS / SCK / DIN)','4 / 5 / 6'],
+ ['Loa I2S (WS / BCLK / DOUT)','16 / 15 / 7'],
+ ['Màn hình chính SPI (MOSI / CLK / DC / RST / BL)','10 / 9 / 8 / 18 / 17'],
+ ['Màn OLED phụ 0x3C (SDA / SCL)','2 / 1'],
+ ['Nút BOOT','0'],
+]);
+rows('robo2',[
+ ['Motor trái (L1 / L2)','14 / 13'],
+ ['Motor phải (R3 / R4)','12 / 11'],
+ ['Cảm biến chạm','41'],
+ ['LED RGB','48'],
+ ['LED trang trí','38, 46'],
+ ['Loa Bluetooth UART (TX / RX)','39 / 40'],
+]);
+}
+</script>
+</body>
+</html>

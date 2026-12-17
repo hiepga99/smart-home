@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Home AIoT</title>
+<style>
+  :root { --bg:#0f1419; --card:#1a222c; --line:#2a3542; --text:#e6edf3; --muted:#8b98a5;
+          --on:#f5b400; --fan:#3fb6ff; --ok:#3fb950; --bad:#f85149; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:520px; margin:0 auto; padding:20px 16px 40px; }
+  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  h1 { font-size:20px; margin:0; }
+  .pill { font-size:12px; padding:4px 10px; border-radius:99px; border:1px solid var(--line); color:var(--muted); }
+  .pill.ok { color:var(--ok); border-color:var(--ok); } .pill.bad { color:var(--bad); border-color:var(--bad); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .dev { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; cursor:pointer;
+         text-align:left; color:inherit; font:inherit; transition:.15s; }
+  .dev:active { transform:scale(.97); }
+  .dev .ico { font-size:34px; filter:grayscale(1) opacity(.5); transition:.2s; }
+  .dev .name { font-weight:600; margin-top:8px; } .dev .st { color:var(--muted); font-size:14px; }
+  .dev.on .ico { filter:none; } .dev.light.on { border-color:var(--on); box-shadow:0 0 24px #f5b40033; }
+  .dev.fan.on { border-color:var(--fan); } .dev.fan.on .ico { animation:spin 1s linear infinite; display:inline-block; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .door { grid-column:1/-1; display:flex; align-items:center; gap:12px; cursor:default; }
+  .door .btns { margin-left:auto; display:flex; gap:6px; }
+  button.s { background:#24303c; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 12px; font:inherit; font-size:14px; cursor:pointer; }
+  button.s.act { border-color:var(--ok); color:var(--ok); }
+  .voice { margin-top:20px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
+  .mic { width:72px; height:72px; border-radius:50%; border:none; font-size:30px; background:#24303c; cursor:pointer; display:block; margin:0 auto; }
+  .mic.rec { background:var(--bad); animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 12px #f8514922; } }
+  .heard { text-align:center; color:var(--muted); min-height:20px; margin:10px 0 4px; font-style:italic; }
+  .reply { white-space:pre-line; text-align:center; min-height:20px; }
+  form { display:flex; gap:8px; margin-top:12px; }
+  input { flex:1; background:#0f1419; border:1px solid var(--line); color:var(--text); border-radius:10px; padding:10px; font:inherit; }
+  .meta { color:var(--muted); font-size:12px; margin-top:14px; text-align:center; }
+  #login { display:none; } #login.show { display:block; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🏠 Smart Home</h1>
+    <span><a href="/console" style="color:#8b98a5;font-size:13px;margin-right:10px">Console →</a><span id="conn" class="pill">đang kết nối…</span></span>
+  </header>
+
+  <div id="login" class="voice">
+    <p>Nhập mã truy cập (WEB_TOKEN trong server/.env):</p>
+    <form id="loginForm"><input id="tok" type="password" autocomplete="current-password"><button class="s">Vào</button></form>
+  </div>
+
+  <div id="app">
+    <div class="grid">
+      <button class="dev light" data-dev="light"><span class="ico">💡</span><div class="name">Đèn</div><div class="st">–</div></button>
+      <button class="dev fan" data-dev="fan"><span class="ico">🌀</span><div class="name">Quạt</div><div class="st">–</div></button>
+      <div class="dev door">
+        <span class="ico" style="filter:none">🚪</span>
+        <div><div class="name">Cửa</div><div class="st" id="doorSt">–</div></div>
+        <div class="btns">
+          <button class="s" data-door="open">Mở</button>
+          <button class="s" data-door="close">Đóng</button>
+          <button class="s" data-door="auto" id="autoBtn">Tự động</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="voice">
+      <button id="mic" class="mic" title="Nhấn để nói">🎤</button>
+      <div class="heard" id="heard">Nhấn mic và nói: “bật đèn”, “tắt quạt”, “tắt hết”…</div>
+      <div class="reply" id="reply"></div>
+      <form id="textForm"><input id="textIn" placeholder="hoặc gõ lệnh…"><button class="s">Gửi</button></form>
+    </div>
+    <div class="meta" id="meta"></div>
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+let token = localStorage.getItem("sh_token") || "";
+let state = {};
+
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: { "Content-Type": "application/json", "X-Token": token },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 401) { showLogin(); throw new Error("401"); }
+  return r.json();
+}
+
+function showLogin() { $("#login").classList.add("show"); $("#app").style.display = "none"; }
+$("#loginForm").onsubmit = e => {
+  e.preventDefault(); token = $("#tok").value.trim(); localStorage.setItem("sh_token", token);
+  $("#login").classList.remove("show"); $("#app").style.display = ""; connect();
+};
+
+function render(snap) {
+  state = snap.state || {};
+  const c = $("#conn");
+  if (!snap.broker) { c.textContent = "server mất MQTT"; c.className = "pill bad"; }
+  else if (!snap.online) { c.textContent = "ESP32 offline"; c.className = "pill bad"; }
+  else { c.textContent = "ESP32 online"; c.className = "pill ok"; }
+  for (const d of ["light", "fan"]) {
+    const el = document.querySelector(`.dev.${d}`), on = state[d] === "on";
+    el.classList.toggle("on", on); el.querySelector(".st").textContent = on ? "Đang bật" : "Đang tắt";
+  }
+  $("#doorSt").textContent = (state.door === "open" ? "Đang mở" : "Đang đóng") +
+    (state.door_mode === "auto" ? " · tự động (PIR)" : " · điều khiển tay");
+  $("#autoBtn").classList.toggle("act", state.door_mode === "auto");
+  $("#meta").textContent = state.rssi !== undefined ? `WiFi ${state.rssi} dBm · chạy ${Math.round(state.uptime/60)} phút` : "";
+}
+
+function connect() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const ws = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(token)}`);
+  ws.onmessage = e => render(JSON.parse(e.data));
+  ws.onclose = e => { if (e.code === 4401) showLogin(); else setTimeout(connect, 2000); };
+}
+
+function say(text) {
+  $("#reply").textContent = text;
+  if (!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,:]/gu, ""));
+  u.lang = "vi-VN"; speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+document.querySelectorAll(".dev[data-dev]").forEach(el =>
+  el.onclick = async () => say((await api("/api/cmd", { device: el.dataset.dev, state: "toggle" })).reply));
+document.querySelectorAll("[data-door]").forEach(el =>
+  el.onclick = async () => say((await api("/api/cmd", { device: "door", state: el.dataset.door })).reply));
+
+async function sendText(text) {
+  $("#heard").textContent = `“${text}”`;
+  say((await api("/api/text", { text })).reply);
+}
+$("#textForm").onsubmit = e => { e.preventDefault(); const t = $("#textIn").value.trim(); if (t) { sendText(t); $("#textIn").value = ""; } };
+
+// Nhan dien giong noi ngay tren trinh duyet (Chrome/Edge/Safari). Can HTTPS hoac localhost.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const mic = $("#mic");
+if (!SR) { mic.disabled = true; $("#heard").textContent = "Trình duyệt không hỗ trợ giọng nói — dùng Chrome, hoặc gõ lệnh."; }
+else {
+  const rec = new SR(); rec.lang = "vi-VN"; rec.interimResults = true;
+  let final = "";
+  rec.onstart = () => { final = ""; mic.classList.add("rec"); $("#heard").textContent = "Đang nghe…"; };
+  rec.onresult = e => {
+    const r = e.results[e.results.length - 1];
+    $("#heard").textContent = r[0].transcript;
+    if (r.isFinal) final = r[0].transcript;
+  };
+  rec.onerror = e => { $("#heard").textContent = "Lỗi mic: " + e.error; };
+  rec.onend = () => { mic.classList.remove("rec"); if (final) sendText(final); };
+  mic.onclick = () => mic.classList.contains("rec") ? rec.stop() : rec.start();
+}
+
+connect();
+</script>
+</body>
+</html>

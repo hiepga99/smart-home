@@ -1,0 +1,12 @@
+CONFIG_BOARD_TYPE_MZ01_C3_LCD=y
+CONFIG_SPEAKING_FIRST_MUTE_TIME=60
+
+# Giao dien + am bao tieng Viet
+CONFIG_LANGUAGE_VI_VN=y
+
+# Server AI chay tren Mac (ten mDNS, khong phu thuoc IP). Gia tri "ota_url" trong NVS (cai qua
+# trang cau hinh WiFi cua loa) duoc uu tien hon gia tri nay.
+CONFIG_OTA_URL="http://TEN-MAY-CHU.local:8000/xiaozhi/ota/"
+
+# Khong bao gio tu tai firmware khac ve nap
+CONFIG_DISABLE_FIRMWARE_UPGRADE=y
